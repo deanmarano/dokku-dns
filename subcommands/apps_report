@@ -42,6 +42,12 @@ service-apps-report-cmd() {
   fi
   verify_app_name "$APP"
 
+  # A single field, as dokku's own *:report <app> --<field> flags give one.
+  if [[ "${2:-}" == "--dns-enabled" ]]; then
+    if is_app_dns_managed "$APP"; then echo "true"; else echo "false"; fi
+    return 0
+  fi
+
   # Call the main report command with the app parameter
   "$(dirname "${BASH_SOURCE[0]}")/report" "$PLUGIN_COMMAND_PREFIX:report" "$APP"
 }

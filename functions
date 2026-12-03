@@ -161,9 +161,11 @@ get_dns_managed_apps() {
 # Returns: 0 if managed, 1 if not managed
 is_app_dns_managed() {
   local APP="$1"
-  local links
-  links=$(dns_property_get "--global" "LINKS" "")
-  [[ -n "$links" ]] && echo "$links" | grep -q "^$APP$"
+  # apps:enable, dns_remove_app, sync-all and zones all keep LINKS as a plain
+  # file in PLUGIN_DATA_ROOT. Reading it through dns_property_get looked in
+  # dokku's property store instead whenever fn-plugin-property-get exists (any
+  # real dokku), so every app read as unmanaged there.
+  grep -qx "$APP" "$PLUGIN_DATA_ROOT/LINKS" 2>/dev/null
 }
 
 # Zone management functions
