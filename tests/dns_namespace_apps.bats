@@ -115,3 +115,24 @@ teardown() {
   assert_success
   assert_contains "$output" "$TEST_APP"
 }
+
+# is_app_dns_managed reads the LINKS file apps:enable writes, even where dokku's
+# property store exists (a real dokku defines fn-plugin-property-get).
+
+@test "(dns:apps:report --dns-enabled) is true for an enabled app on a real dokku" {
+  echo "$TEST_APP" >"$PLUGIN_DATA_ROOT/LINKS"
+  run bash -c 'fn-plugin-property-get() { echo "${4:-}"; }; export -f fn-plugin-property-get; source "$1/config"; source "$1/functions"; is_app_dns_managed "$2" && echo managed' _ "$PLUGIN_ROOT" "$TEST_APP"
+  assert_success
+  [[ "$output" == *"managed"* ]]
+
+  run dokku "$PLUGIN_COMMAND_PREFIX:apps:report" "$TEST_APP" --dns-enabled
+  assert_success
+  [[ "$output" == "true" ]]
+}
+
+@test "(dns:apps:report --dns-enabled) is false for an app not in LINKS" {
+  echo "another-app" >"$PLUGIN_DATA_ROOT/LINKS"
+  run dokku "$PLUGIN_COMMAND_PREFIX:apps:report" "$TEST_APP" --dns-enabled
+  assert_success
+  [[ "$output" == "false" ]]
+}
